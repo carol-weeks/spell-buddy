@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Spell Buddy
+GenericName=Spelling Helper
+Comment=Learn spelling and fix mistakes automatically, with speech
+Exec=/home/carol/Projects/spell-buddy/spell-buddy
+Icon=accessories-dictionary
+Terminal=false
+Categories=Education;Utility;Accessibility;GTK;
+Keywords=spelling;spell;dyslexia;blind;speech;learn;
