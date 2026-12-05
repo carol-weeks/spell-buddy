@@ -16,3 +16,7 @@ On Debian/Ubuntu: `sudo apt install python3-gi gir1.2-gtk-3.0 python3-enchant hu
 Copy `spell-buddy.desktop` to `~/.local/share/applications/` to add it to your menu.
 
 Press **F1** in the app for all the keys.
+
+## License
+
+This project is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See the LICENSE file.
