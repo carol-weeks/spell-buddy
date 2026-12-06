@@ -15,7 +15,6 @@ import json
 import os
 import random
 import re
-import shutil
 import subprocess
 import sys
 
@@ -25,6 +24,8 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("Pango", "1.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+import app_voices  # noqa: E402
 
 APP_NAME = "Spell Buddy"
 APP_ID = "local.spellbuddy.SpellBuddy"
@@ -319,77 +320,29 @@ class SpellEngine:
 # --------------------------------------------------------------------------
 
 class Speaker:
-    """Talks through Speech Dispatcher (same system Orca uses) or eSpeak NG."""
+    """Talks with the voice chosen in app_voices (Speech Dispatcher or eSpeak NG)."""
 
     def __init__(self):
         self.enabled = True
         self.rate = 0  # -100 .. 100
-        self._client = None
-        self._proc = None
-        self.method = "none"
-        try:
-            import speechd
-            self._client = speechd.SSIPClient("spell-buddy")
-            self._client.set_priority(speechd.Priority.MESSAGE)
-            self._speechd = speechd
-            self.method = "Speech Dispatcher"
-        except Exception:
-            self._client = None
-            if shutil.which("spd-say"):
-                self.method = "spd-say"
-            elif shutil.which("espeak-ng"):
-                self.method = "espeak-ng"
-            elif shutil.which("espeak"):
-                self.method = "espeak"
+        self.method = "Speech Dispatcher or eSpeak NG"
 
     @property
     def available(self):
-        return self.method != "none"
+        return True
 
     def say(self, text, interrupt=True):
-        if not self.enabled or not text or not self.available:
+        if not self.enabled or not text:
             return
-        text = text.lstrip("-")
-        try:
-            if self._client is not None:
-                if interrupt:
-                    self._client.cancel()
-                self._client.set_rate(int(self.rate))
-                self._client.speak(text)
-            elif self.method == "spd-say":
-                cmd = ["spd-say", "-P", "message", "-r", str(int(self.rate))]
-                if not interrupt:
-                    cmd.append("-w")
-                subprocess.Popen(cmd + [text], stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL)
-            else:
-                if interrupt:
-                    self.stop()
-                wpm = str(int(175 + self.rate * 1.2))
-                self._proc = subprocess.Popen([self.method, "-s", wpm, text],
-                                              stdout=subprocess.DEVNULL,
-                                              stderr=subprocess.DEVNULL)
-        except Exception as exc:  # speech must never crash the app
-            print("Speech error:", exc, file=sys.stderr)
+        if interrupt:
+            self.stop()
+        app_voices.start(text, 175 + self.rate * 1.2)
 
     def stop(self):
-        try:
-            if self._client is not None:
-                self._client.cancel()
-            elif self.method == "spd-say":
-                subprocess.Popen(["spd-say", "-S"], stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL)
-            elif self._proc and self._proc.poll() is None:
-                self._proc.terminate()
-        except Exception:
-            pass
+        app_voices.stop_all()
 
     def close(self):
-        if self._client is not None:
-            try:
-                self._client.close()
-            except Exception:
-                pass
+        self.stop()
 
 
 # --------------------------------------------------------------------------
@@ -1336,6 +1289,8 @@ class SpellBuddyWindow(Gtk.ApplicationWindow):
         row.pack_start(mnemonic_label("Speech spee_d:", rate), False, False, 0)
         row.pack_start(rate, True, True, 0)
         box.pack_start(row, False, False, 0)
+        box.pack_start(app_voices.voice_row(get_rate=lambda: 175 + self.speaker.rate * 1.2),
+                       False, False, 0)
 
         info = Gtk.Label(xalign=0, selectable=True)
         info.set_line_wrap(True)
