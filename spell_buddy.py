@@ -249,7 +249,7 @@ class SpellEngine:
         word = word.replace("’", "'")
         lw = word.lower()
         if lw in COMMON_MISSPELLINGS:
-            return False
+            return word == COMMON_MISSPELLINGS[lw]  # "I" is right, "i" is not
         if lw in self.personal or len(word) <= 1:
             return True
         if self.enchant is not None:
